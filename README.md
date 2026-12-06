@@ -2,6 +2,24 @@
 
 콘텐츠 매출 정산에서 생기는 불일치 4유형을 더미 데이터에 재현하고, BigQuery SQL로 찾아낸 프로젝트.
 
+## 맥락
+ 
+- 여러 플랫폼의 매출을 작가별로 나눠 정산하는 업무에서, 기준표와 원천 데이터가 어긋나는 불일치를 반복해서 겪음
+- 실무에서는 엑셀 대조와 Python 정산 프로그램의 오류 보고로 하나씩 찾아냄
+- 이 프로젝트는 그 불일치를 SQL 검증 규칙으로 옮겨, 정산 전에 한 번에 걸러낼 수 있는지 확인해 본 것
+- 데이터는 정산 구조만 본뜬 더미이며 실데이터는 들어 있지 않음. 오류는 일부러 심어 둠 → [오류 설계](docs/error_design.md)
+
+## 질문
+ 
+불일치 유형 하나를 검증 질문 하나로 바꾸고, 질문마다 쿼리 하나로 답을 찾음.
+ 
+| 질문 | 검증 내용 | 쿼리 |
+| :---: | --- | --- |
+| Q1 | 매출 데이터에 매핑표에 없는 플랫폼명이 있는가 | [q1_unmapped_platform.sql](sql/q1_unmapped_platform.sql) |
+| Q2 | 작가별 지급액과 정산서 금액이 다른 건이 있는가 | [q2_statement_vs_payout.sql](sql/q2_statement_vs_payout.sql) |
+| Q3 | 당월 매출이 없는데 정산서 대상에 포함된 작가가 있는가 | [q3_inactive_author_in_target.sql](sql/q3_inactive_author_in_target.sql) |
+| Q4 | 매출 데이터의 작가명 중 작가 마스터에 없는 이름이 있는가 | [q4_author_name_mismatch.sql](sql/q4_author_name_mismatch.sql) |
+
 ## 결과
 
 심어 둔 오류 4유형을 쿼리 4개로 모두 찾음.
@@ -27,3 +45,18 @@
 **2) 정산서 발송 전, 지급액 대사 + 요율 단위 표시 (Q2)**
 - 작가별 정산서 합계와 지급액을 대사해 차이 0원 확인 후 발송
 - 정산서 행을 작품 단위가 아니라 작품·요율 단위로 나눠 요율 차이가 합계에 묻히지 않게 함
+
+## 도구
+ 
+- **BigQuery Sandbox**: Google Cloud 무료 환경에서 CSV 적재와 쿼리 실행
+- **SQL**: `LEFT JOIN`, `NOT EXISTS` 서브쿼리, `UNION ALL`, CTE(`WITH`), `SUM` 집계, `TRIM`·`CAST`
+- **GitHub**: 쿼리·데이터·문서 버전 관리
+
+## 저장소 구조
+ 
+```
+settlement-validation-sql/
+├── README.md
+├── data/    더미 데이터 6개와 데이터 사전 (README)
+├── docs/    오류 설계 (질문별로 심은 오류와 이유)
+└── sql/     검증 쿼리 4개 (Q1~Q4)
