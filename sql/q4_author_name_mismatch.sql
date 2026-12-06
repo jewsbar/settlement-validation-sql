@@ -25,6 +25,6 @@ LEFT JOIN `su-datalab.settlement_validation.author_master` AS m
   ON a.author = m.author
 LEFT JOIN `su-datalab.settlement_validation.author_master` AS m2
   ON TRIM(a.author) = m2.author
-WHERE a.author IS NOT NULL
+WHERE a.author != '0'  -- 빈 작가 칸은 0으로 채워져 있음 (CP 작품 포함)
   AND m.author IS NULL
 ORDER BY a.settle_month, a.title;
